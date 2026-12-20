@@ -262,6 +262,18 @@ const jsonLd: Record<string, unknown> = {
 };
 if (topic.data.keywords) jsonLd.keywords = topic.data.keywords;
 
+// --- 🌍 Lingua del contenuto: lang/dir del testo ---
+// Dal frontmatter `lang` (BCP 47). Le lingue scritte da destra a sinistra
+// (arabo, ebraico, persiano…) ricevono dir="rtl": paragrafi allineati a
+// destra e ordine visivo corretto, senza toccare l'interfaccia del sito.
+const RTL_LANGS = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ug", "yi", "dv", "ku"]);
+const contentLang = String(topic.data.lang || "");
+const contentDir = contentLang
+  ? RTL_LANGS.has(contentLang.split("-")[0].toLowerCase())
+    ? "rtl"
+    : "ltr"
+  : "";
+
 // --- 🪃 SSR underlay: contenuto statico renderizzato alla build ---
 // Visibile al primo paint (sotto il loader globale, z-index 99998) e nascosto
 // appena l'app Vue idrata (classe .app-hydrated su <html>, v. FlexibleLayout).
@@ -271,7 +283,9 @@ const underlay = (() => {
 
   // Markdown: stesso rendering dell'app (<div class="md">, stesse classi CSS)
   if (t === "md") {
-    return `<div class="md">${renderMarkdown(resolvedBody)}</div>`;
+    const langAttr = contentLang ? ` lang="${escapeHtml(contentLang)}"` : "";
+    const dirAttr = contentDir ? ` dir="${contentDir}"` : "";
+    return `<div class="md"${langAttr}${dirAttr}>${renderMarkdown(resolvedBody)}</div>`;
   }
 
   // HTML: correggi src relativi → assoluti, wrapper <div class="page"> e
@@ -332,6 +346,8 @@ const pageData = {
   siblings: siblings,
   menuPath: topic.data.menu,
   currentIndex: currentIndex,
+  lang: contentLang,
+  dir: contentDir,
 };
 ---
 

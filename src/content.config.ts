@@ -21,6 +21,10 @@ const topicsCollection = defineCollection({
     description: z.string().optional(),
     keywords: z.string().optional(),
 
+    // Lingua del contenuto (codice BCP 47, es. "ar"): imposta lang/dir del testo.
+    // Le lingue RTL (arabo, ebraico, persiano…) vengono allineate a destra.
+    lang: z.string().optional(),
+
     // Dati specifici per il carousel (es. lista immagini)
     images: z.array(z.union([
       z.string(),

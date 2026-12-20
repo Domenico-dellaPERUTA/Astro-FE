@@ -15,6 +15,10 @@ const error = ref(null)
 const siblings = ref<any[]>([])
 const menuPath = ref('')
 
+// Lingua del contenuto e direzione del testo (es. "ar" → "rtl")
+const lang = ref('')
+const dir = ref('')
+
 // Parametri extra usati dai componenti
 const showAvatar = ref('stop')
 const avatarReady = ref(true)   // false mentre il modello 3D è in download
@@ -86,6 +90,8 @@ const setPageData = (data: any) => {
     currentIndex.value = data.currentIndex || 0
     siblings.value = data.siblings || []
     menuPath.value = data.menuPath || ''
+    lang.value = data.lang || ''
+    dir.value = data.dir || ''
     audio.value = data.audio ?? ''
     autoplay.value = data.autoplay === true
     stepsData.value = data.slides || []
@@ -198,6 +204,8 @@ export const usePageStore = () => {
         carouselRef,
         siblings,
         menuPath,
+        lang,
+        dir,
         route,
         audio,
         chessCurrentMove,

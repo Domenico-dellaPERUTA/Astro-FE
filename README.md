@@ -58,6 +58,39 @@ npm run preview  # Preview build
 
 ## Changelog
 
+### 2026-12-20 — 🌍 Testo RTL (guida in arabo)
+
+Le guide I❤UML tradotte sono ora topic del sito (una per lingua, sotto
+`App Store 🍎/I❤UML`); il testo arabo si legge da destra a sinistra.
+
+- **`src/content.config.ts`**: nuovo campo frontmatter `lang` (codice BCP 47,
+  es. `ar`) per dichiarare la lingua del contenuto.
+- **`src/pages/topic/[...slug].astro`**: da `lang` deriva `dir="rtl"` per le
+  lingue scritte da destra a sinistra (arabo, ebraico, persiano…), applicato
+  sia all'underlay SSR sia al `pageData` dell'app.
+- **`src/store/page.ts`** e **`src/components/UI/TopicPage.vue`**: `lang`/`dir`
+  arrivano al contenitore `.md` (attributi HTML, utili anche a screen reader
+  e motori di ricerca).
+- **`src/styles/md.css`**: blocco `[dir="rtl"]` — paragrafi a destra, accento
+  delle intestazioni e rientri delle liste speculari, tabelle da destra;
+  blocchi di codice e `code` inline restano sempre LTR e isolati.
+
+### 2026-12-20 — 🧭 Ancore interne nei documenti markdown
+
+I link a un capitolo della stessa pagina (es. `[L'interfaccia](#linterfaccia)`
+nella tabella indice di `guida_uml_it.md`) ora funzionano.
+
+- **`src/utils/headingSlug.ts`** (nuovo): slug delle intestazioni compatibile
+  con GitHub (`github-slugger`): minuscole, punteggiatura rimossa, spazi →
+  trattini, duplicati con suffisso `-1`, `-2`…; zero dipendenze.
+- **`src/utils/renderMarkdown.ts`**: renderer `heading` che aggiunge l'`id`
+  alle intestazioni (stesso HTML nell'underlay SSR e nell'app Vue); slugger
+  azzerato a ogni documento.
+- **`src/components/UI/TopicPage.vue`**: click delegato sui link `#…` (scroll
+  alla destinazione e aggiornamento dell'hash), ripristino della posizione
+  dopo il rendering, al primo caricamento con `#hash` e su avanti/indietro.
+- **`src/styles/md.css`**: `scroll-margin-top` sulle intestazioni.
+
 ### 2026-11-18 — 🌍 Mappa 3D della Terra nell'header
 
 Nuova icona mappamondo nella barra superiore (nascosta solo in modalità phone)

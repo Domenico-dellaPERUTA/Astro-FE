@@ -15,6 +15,7 @@ import hljs from 'highlight.js'
 import markedKatex from 'marked-katex-extension'
 import DOMPurify from 'isomorphic-dompurify'
 import { sanitizeKatexHtml } from './katexSanitize'
+import { createHeadingSlugger, headingPlainText } from './headingSlug'
 // Funzioni pure senza dipendenze (usate anche da TopicPage senza importare marked+hljs)
 export { cleanCode, escapeHtml } from './cleanCode'
 
@@ -43,6 +44,18 @@ mdRenderer.code = function({ text, lang }: { text: string; lang?: string }) {
   return `<pre class="hljs-pre"><code class="hljs${langClass}">${highlighted}</code></pre>`
 }
 
+// 🧭 Ancore interne: id sulle intestazioni con lo slug di GitHub, così i link
+// tipo [L'interfaccia](#linterfaccia) trovano la loro destinazione.
+// Lo slugger è per-documento e viene azzerato a ogni renderMarkdown().
+let headingSlug = createHeadingSlugger()
+
+mdRenderer.heading = function({ tokens, depth, text }) {
+  const inner = this.parser.parseInline(tokens)
+  const id = headingSlug(headingPlainText(text))
+  const idAttr = id ? ` id="${id}"` : ''
+  return `<h${depth}${idAttr}>${inner}</h${depth}>\n`
+}
+
 marked.setOptions({ renderer: mdRenderer })
 
 /**
@@ -52,6 +65,9 @@ marked.setOptions({ renderer: mdRenderer })
  */
 export function renderMarkdown(md: string): string {
   const src = md || ''
+  // Slug nuovo a ogni documento: la numerazione dei duplicati riparte da zero
+  // (marked.parse è sincrono, quindi non si sovrappone ad altri render)
+  headingSlug = createHeadingSlugger()
   try {
     const raw = marked(src) as string
     return sanitizeKatexHtml(raw)

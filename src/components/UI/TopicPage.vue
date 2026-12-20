@@ -10,7 +10,15 @@
     </div>
 
     <!------------------------------- 🧩 MD (Markdown) -------------------------------->
-    <div v-else-if="type === 'md'" class="md" v-html="renderedMarkdown"></div>
+    <div
+      v-else-if="type === 'md'"
+      ref="markdownContainer"
+      class="md"
+      :lang="lang || undefined"
+      :dir="dir || undefined"
+      v-html="renderedMarkdown"
+      @click="onMarkdownClick"
+    ></div>
 
     <!------------------------------- 🧩 CAROUSEL ---------------------------------------->
     <div v-else-if="type === 'carousel'" class="carousel-container relative">
@@ -382,7 +390,7 @@ if (typeof window !== 'undefined') {
 
 
 const pageStore = usePageStore()
-const { topic, type, items, code, pgn, currentIndex, showAvatar, avatarReady, setCarouselRef, navigateToPage, audio, carouselAction, setCarouselAction, isVideoFullscreen, toggleVideoFullscreen, setChessMove, chessCurrentMove, chessTotalMoves, chessComment, chessMoveLabel, chessAudioKey, chessAudio, stepsSlide, stepsSlideTotal, stepsStep, stepsStepTotal, stepsAction, setStepsAction, autoplay, stepsData } = pageStore
+const { topic, type, items, lang, dir, code, pgn, currentIndex, showAvatar, avatarReady, setCarouselRef, navigateToPage, audio, carouselAction, setCarouselAction, isVideoFullscreen, toggleVideoFullscreen, setChessMove, chessCurrentMove, chessTotalMoves, chessComment, chessMoveLabel, chessAudioKey, chessAudio, stepsSlide, stepsSlideTotal, stepsStep, stepsStepTotal, stepsAction, setStepsAction, autoplay, stepsData } = pageStore
 
 watch(carouselAction, async (action) => {
   if (!action || !carouselRef.value) return
@@ -1253,6 +1261,55 @@ watch(
   { immediate: true }
 )
 
+/** 🧭 Ancore interne (#capitolo) dei documenti markdown.
+ *  L'app è client-only e il contenuto arriva dopo l'idratazione: il browser
+ *  non può risolvere da solo il #hash né al primo caricamento né quando
+ *  l'HTML viene rigenerato. Gestiamo il click e riallineiamo la posizione
+ *  al #hash dopo ogni rendering (anche su avanti/indietro). */
+function currentHashId(): string {
+  const raw = window.location.hash.slice(1)
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+async function scrollToHash(smooth = false) {
+  if (typeof window === 'undefined') return
+  const id = currentHashId()
+  const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto'
+  await nextTick()
+  if (!id) {
+    const container = markdownContainer.value?.closest('.topic-page-container') as HTMLElement | null
+    container?.scrollTo({ top: 0, behavior })
+    return
+  }
+  const el = markdownContainer.value?.querySelector(`#${CSS.escape(id)}`) as HTMLElement | null
+  el?.scrollIntoView({ behavior, block: 'start' })
+}
+
+function onMarkdownClick(event: MouseEvent) {
+  const link = (event.target as HTMLElement)?.closest?.('a')
+  if (!link) return
+  const href = link.getAttribute('href') || ''
+  if (!href.startsWith('#') || href === '#') return
+  const id = href.slice(1)
+  let decoded = id
+  try { decoded = decodeURIComponent(id) } catch { /* hash non percent-encoded */ }
+  if (!markdownContainer.value?.querySelector(`#${CSS.escape(decoded)}`)) return
+  event.preventDefault()
+  if (window.location.hash !== href) history.pushState(null, '', href)
+  scrollToHash(true)
+}
+
+function onPopState() {
+  scrollToHash(true)
+}
+
+// Riporta al capitolo indicato dal #hash quando il markdown viene (ri)renderizzato
+watch(renderedMarkdown, () => scrollToHash())
+
 /** 🔧 Tipo di pagina */
 watch(
   () => type.value,
@@ -1362,6 +1419,9 @@ onMounted(() => {
   document.addEventListener('webkitfullscreenchange', updateFullscreenStatus)
   // Navigazione tastiera per il tipo "steps"
   document.addEventListener('keydown', onStepsKeydown)
+  // Ancore interne: link condivisi con #capitolo e avanti/indietro
+  window.addEventListener('popstate', onPopState)
+  scrollToHash()
 })
 
 onUnmounted(() => {
@@ -1369,6 +1429,7 @@ onUnmounted(() => {
   document.removeEventListener('fullscreenchange', updateFullscreenStatus)
   document.removeEventListener('webkitfullscreenchange', updateFullscreenStatus)
   document.removeEventListener('keydown', onStepsKeydown)
+  window.removeEventListener('popstate', onPopState)
   stopStepAudio()
 })
 
